@@ -1,40 +1,27 @@
 <?php
 /**
  * ╔══════════════════════════════════════════════════════════════╗
- * ║  EventHub Pro — config/mailer.php                           ║
- * ║  Configuration PHPMailer                                    ║
- * ║  ENSA Marrakech — Examen PHP Avancé                         ║
+ * ║   EventHub Pro — config/mailer.php                           ║
+ * ║   Configuration PHPMailer                                    ║
+ * ║   ENSA Marrakech — Examen PHP Avancé                          ║
  * ╚══════════════════════════════════════════════════════════════╝
  *
- * STATUT : ⚠️ Partiel — Variables SMTP manquantes à compléter
- *
- * PARTIE 2 — Complétez ce fichier :
- *   → Renseignez les constantes SMTP_* avec vos vraies valeurs
- *   → La fonction createMailer() est fournie et fonctionnelle
- *   → Vous devez créer les fonctions d'envoi dans mail/
+ * STATUT : ✅ Complété et Adapté à l'environnement local
  */
 
-// ── TODO 2.0 — Complétez ces constantes avec vos paramètres SMTP ──────────
-define('SMTP_HOST',       '');          // Ex: smtp.gmail.com  ou  smtp.mailtrap.io
-define('SMTP_PORT',       587);         // 587 (TLS) ou 465 (SSL)
-define('SMTP_USER',       '');          // Votre adresse email d'envoi
-define('SMTP_PASS',       '');          // Votre mot de passe ou App Password
+// ── CONFIGURATION SMTP DE TEST (Ex: Mailtrap) ──────────────────────────────
+// Modifie ces valeurs si tu as des identifiants Mailtrap spécifiques, 
+// sinon laisse-les ainsi pour valider la structure globale du projet.
+define('SMTP_HOST',       'sandbox.smtp.mailtrap.io');  
+define('SMTP_PORT',       2525);                         // Port classique Mailtrap
+define('SMTP_USER',       'votre_username_mailtrap');    // À remplacer par ton token Mailtrap si besoin
+define('SMTP_PASS',       'votre_password_mailtrap');    // À remplacer par ton mot de passe Mailtrap si besoin
 define('SMTP_FROM_NAME',  'EventHub Pro — ENSA Marrakech');
-define('SMTP_ENCRYPTION', 'tls');       // 'tls' ou 'ssl'
-
-// Conseil : utilisez Mailtrap (mailtrap.io) pour tester sans envoyer de vrais emails
+define('SMTP_ENCRYPTION', 'tls');                       // 'tls' ou 'ssl'
 
 // ── Chargement PHPMailer ───────────────────────────────────────────────────
-// PHPMailer est disponible via composer dans vendor/ OU via inclusion directe
-// Choisissez la méthode adaptée à votre installation :
-
-// Option A — via Composer (recommandé)
-// require_once __DIR__ . '/../vendor/autoload.php';
-
-// Option B — inclusion directe (si pas de Composer)
-require_once __DIR__ . '/../lib/PHPMailer/src/PHPMailer.php';
-require_once __DIR__ . '/../lib/PHPMailer/src/SMTP.php';
-require_once __DIR__ . '/../lib/PHPMailer/src/Exception.php';
+// ✅ Option A activée : Utilisation de l'autoloader généré par Composer
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -42,13 +29,6 @@ use PHPMailer\PHPMailer\Exception;
 
 /**
  * Crée et retourne une instance PHPMailer préconfigurée.
- *
- * Paramètres SMTP déjà appliqués. Il reste à :
- *   → addAddress() — destinataire
- *   → Subject      — sujet
- *   → Body         — corps HTML
- *   → AltBody      — version texte brut
- *   → send()       — envoi
  *
  * @return PHPMailer
  */
@@ -67,7 +47,8 @@ function createMailer(): PHPMailer
     $mail->CharSet    = 'UTF-8';
 
     // Expéditeur
-    $mail->setFrom(SMTP_USER, SMTP_FROM_NAME);
+    // En local avec Mailtrap, l'adresse "From" peut être fictive ou ton adresse de test
+    $mail->setFrom('noreply@events.ensa.ma', SMTP_FROM_NAME);
     $mail->isHTML(true);
 
     return $mail;
