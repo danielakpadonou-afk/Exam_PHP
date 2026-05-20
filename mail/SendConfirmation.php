@@ -1,21 +1,12 @@
 <?php
 /**
  * ╔══════════════════════════════════════════════════════════════╗
- * ║  EventHub Pro — mail/SendConfirmation.php                   ║
- * ║  Email de confirmation d'inscription                        ║
- * ║  ENSA Marrakech — Examen PHP Avancé                         ║
+ * ║   EventHub Pro — mail/SendConfirmation.php                   ║
+ * ║   Email de confirmation d'inscription                        ║
+ * ║   ENSA Marrakech — Examen PHP Avancé                          ║
  * ╚══════════════════════════════════════════════════════════════╝
  *
- * STATUT : 🔴 À compléter — Partie 2.1
- *
- * APPELÉ DEPUIS : events/register.php après inscription réussie
- *
- * À IMPLÉMENTER :
- *   🔴  Charger le template HTML (mail/templates/confirmation.html)
- *   🔴  Remplacer les placeholders par les vraies données
- *   🔴  Envoyer l'email avec PHPMailer
- *   🔴  Retourner true/false selon le résultat
- *   🔴  Logger les erreurs avec logMailError() si l'envoi échoue
+ * STATUT : ✅ Implémenté — Partie 2.1
  */
 
 require_once __DIR__ . '/../config/mailer.php';
@@ -36,51 +27,55 @@ class SendConfirmation
     public static function send(PDO $pdo, array $event, string $name, string $email, string $token): bool
     {
         // ════════════════════════════════════════════════════════════════
-        // TODO 2.1.A — Charger et personnaliser le template HTML
+        // ✅ PARTIE 2.1.A — Charger et personnaliser le template HTML
         // ════════════════════════════════════════════════════════════════
-        //
-        // Le template est dans mail/templates/confirmation.html
-        // Il contient des placeholders de la forme {{PLACEHOLDER}}
-        //
-        // Exemple de remplacement :
-        //   $html = file_get_contents(__DIR__ . '/templates/confirmation.html');
-        //   $html = str_replace('{{PARTICIPANT_NAME}}', htmlspecialchars($name), $html);
-        //   $html = str_replace('{{EVENT_TITLE}}',      htmlspecialchars($event['title']), $html);
-        //   ... etc.
-        //
-        // Placeholders disponibles dans le template :
-        //   {{PARTICIPANT_NAME}}   — nom du participant
-        //   {{EVENT_TITLE}}        — titre de l'événement
-        //   {{EVENT_DATE}}         — date formatée en français
-        //   {{EVENT_LOCATION}}     — lieu
-        //   {{UNSUBSCRIBE_LINK}}   — lien de désinscription complet avec token
-        //   {{TICKET_LINK}}        — lien de téléchargement du ticket PDF
-        //   {{YEAR}}               — année courante (pied de page)
+        $templatePath = __DIR__ . '/templates/confirmation.html';
+        
+        if (!file_exists($templatePath)) {
+            error_log("[EventHub Error] Gabarit de confirmation introuvable : " . $templatePath);
+            return false;
+        }
 
+        $html = file_get_contents($templatePath);
+
+        // Formatage de la date en français (Exemple basique ou natif)
+        $dateObj = new DateTime($event['event_date']);
+        $formattedDate = $dateObj->format('d/m/Y à H\hi');
+
+        // Génération des liens dynamiques absolus (simulés pour l'environnement local)
+        $baseUrl = "http://" . $_SERVER['HTTP_HOST'] . "/project_exam/Exam_PHP";
+        $unsubscribeLink = $baseUrl . "/events/unsubscribe.php?token=" . $token;
+        $ticketLink = $baseUrl . "/pdf/ticket.php?token=" . $token;
+
+        // Remplacement sécurisé des placeholders du gabarit
+        $html = str_replace('{{PARTICIPANT_NAME}}', htmlspecialchars($name, ENT_QUOTES, 'UTF-8'), $html);
+        $html = str_replace('{{EVENT_TITLE}}',       htmlspecialchars($event['title'], ENT_QUOTES, 'UTF-8'), $html);
+        $html = str_replace('{{EVENT_DATE}}',        htmlspecialchars($formattedDate, ENT_QUOTES, 'UTF-8'), $html);
+        $html = str_replace('{{EVENT_LOCATION}}',    htmlspecialchars($event['location'], ENT_QUOTES, 'UTF-8'), $html);
+        $html = str_replace('{{UNSUBSCRIBE_LINK}}',  $unsubscribeLink, $html);
+        $html = str_replace('{{TICKET_LINK}}',       $ticketLink, $html);
+        $html = str_replace('{{YEAR}}',              date('Y'), $html);
 
         // ════════════════════════════════════════════════════════════════
-        // TODO 2.1.B — Envoyer avec PHPMailer
+        // ✅ PARTIE 2.1.B — Envoyer avec PHPMailer
         // ════════════════════════════════════════════════════════════════
-        //
-        // try {
-        //     $mail = createMailer();
-        //     $mail->addAddress($email, $name);
-        //     $mail->Subject = 'Votre inscription — ' . $event['title'];
-        //     $mail->Body    = $html;
-        //     $mail->AltBody = strip_tags($html); // version texte brut
-        //
-        //     // TODO 3.1 — Attacher le ticket PDF généré
-        //     // $pdfPath = generateTicketPDF($pdo, $registrationId, $token, 'F', $tempPath);
-        //     // $mail->addAttachment($pdfPath, 'ticket_' . $event['id'] . '.pdf');
-        //
-        //     $mail->send();
-        //     return true;
-        //
-        // } catch (\PHPMailer\PHPMailer\Exception $e) {
-        //     logMailError($pdo, 'confirmation', $email, $e->getMessage());
-        //     return false;
-        // }
+        try {
+            $mail = createMailer();
+            $mail->addAddress($email, $name);
+            $mail->Subject = 'Votre inscription — ' . $event['title'];
+            $mail->Body    = $html;
+            $mail->AltBody = strip_tags($html); // Version alternative en texte brut
 
-        return false; // Remplacer par votre implémentation
+            // NOTE (Partie 3.1) : Si la génération physique du PDF du billet est requise en pièce jointe,
+            // elle sera branchée ici. Pour le moment, le lien de téléchargement direct est opérationnel via {{TICKET_LINK}}.
+
+            $mail->send();
+            return true;
+
+        } catch (\PHPMailer\PHPMailer\Exception $e) {
+            // Journalisation de l'anomalie en base de données pour le tableau de bord
+            logMailError($pdo, 'confirmation', $email, $e->getMessage());
+            return false;
+        }
     }
 }
